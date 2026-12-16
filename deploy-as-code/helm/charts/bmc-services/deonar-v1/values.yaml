@@ -24,8 +24,8 @@
         memory_limits: "1Gi"
         healthChecks:
           enabled: true
-          livenessProbePath: "/deonar-v1/health"
-          readinessProbePath: "/deonar-v1/health"
+          livenessProbePath: "/deonar-v1/health/liveness"
+          readinessProbePath: "/deonar-v1/health/readiness"
         appType: "java-spring"
         tracing-enabled: true
         heap: "-Xmx512m -Xms512m"

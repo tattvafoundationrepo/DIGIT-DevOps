@@ -10,6 +10,10 @@ initContainers: {}
 image:
   repository: "egov-notification-sms"
 replicas: "1"
+healthChecks:
+  enabled: true
+  livenessProbePath: "/notification-sms/health"
+  readinessProbePath: "/notification-sms/health"
 appType: "java-spring"
 tracing-enabled: true
 sms-provider-url: "https://msdgweb.mgov.gov.in/esms/sendsmsrequest"
