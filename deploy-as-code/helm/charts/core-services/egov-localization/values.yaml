@@ -24,7 +24,7 @@ replicas: "1"
 appType: "java-spring"
 tracing-enabled: true
 heap: "-Xmx384m -Xms256m"
-memory_limits: 512Mi
+memory_limits: 768Mi
 healthChecks:
   enabled: true
   livenessProbePath: "/localization/health"

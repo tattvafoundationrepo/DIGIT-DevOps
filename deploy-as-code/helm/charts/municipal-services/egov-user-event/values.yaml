@@ -28,6 +28,7 @@ healthChecks:
 appType: "java-spring"
 tracing-enabled: true
 heap: "-Xmx384m -Xms256m"
+memory_limits: 768Mi
 java-args: ""
 
 # Additional Container Envs

@@ -21,14 +21,14 @@ initContainers:
 image:
   repository: "inventory"
 replicas: "1"
-memory_limits: "512Mi"
+memory_limits: "768Mi"
 healthChecks:
-  enabled: false
-  livenessProbePath: "/inventory-v1/health"
-  readinessProbePath: "/inventory-v1/health"
+  enabled: true
+  livenessProbePath: "/inventory/health/liveness"
+  readinessProbePath: "/inventory/health/readiness"
 appType: "java-spring"
 tracing-enabled: true
-heap: "-Xmx192m -Xms192m"
+heap: "-Xmx256m -Xms256m"
 java-args: "-Dspring.profiles.active=monitoring"
 notification-sms-enabled: ""
 employee-allowed-search-params: ""
@@ -45,6 +45,8 @@ kafkaTopics:
 
 # Environment Variables
 env: |
+  - name: MANAGEMENT_HEALTH_REDIS_ENABLED
+    value: "false"
   - name: EGOV_IDGEN_HOST
     valueFrom:
       configMapKeyRef:

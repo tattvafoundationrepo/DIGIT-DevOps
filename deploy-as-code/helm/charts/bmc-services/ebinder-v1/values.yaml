@@ -21,14 +21,14 @@
         image:
           repository: "ebinder-v1"
         replicas: "1"
-        memory_limits: "512Mi"
+        memory_limits: "1Gi"
         healthChecks:
-          enabled: false
-          livenessProbePath: "/ebinder-v1/health"
-          readinessProbePath: "/ebinder-v1/health"
+          enabled: true
+          livenessProbePath: "/ebinder-v1/health/liveness"
+          readinessProbePath: "/ebinder-v1/health/readiness"
         appType: "java-spring"
         tracing-enabled: true
-        heap: "-Xmx192m -Xms192m"
+        heap: "-Xmx512m -Xms512m"
         java-args: "-Dspring.profiles.active=monitoring"
         notification-sms-enabled: ""
         employee-allowed-search-params: ""

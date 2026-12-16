@@ -74,10 +74,10 @@ env: |
 
 resources: |
   requests:
-    memory: 300Mi
+    memory: 64Mi
     cpu: 100m
   limits:
-    memory: 300Mi
+    memory: 64Mi
     cpu: 100m
 
 # Oauth client configuration specifics
