@@ -45,6 +45,8 @@ kafkaTopics:
 
 # Environment Variables
 env: |
+  - name: MANAGEMENT_HEALTH_REDIS_ENABLED
+    value: "false"
   - name: EGOV_IDGEN_HOST
     valueFrom:
       configMapKeyRef:
