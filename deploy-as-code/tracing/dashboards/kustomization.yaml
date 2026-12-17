@@ -1,0 +1,13 @@
+# Dev: Grafana (kube-prometheus-stack) picks up ConfigMaps labelled grafana_dashboard=1 in any namespace.
+#   kubectl apply -k deploy-as-code/tracing/dashboards --server-side
+# UAT: the same ConfigMap is mounted via grafana dashboardsConfigMaps (see manifests/uat/grafana-values-tempo.yaml),
+#   kubectl apply -k deploy-as-code/tracing/dashboards --server-side   (namespace is overridden there, see README)
+namespace: tracing
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+configMapGenerator:
+  - name: grafana-dashboard-tracing
+    files:
+      - tracing-find-the-problem.json

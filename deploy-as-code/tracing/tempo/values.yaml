@@ -7,6 +7,11 @@ fullnameOverride: tempo
 tempo:
   reportingEnabled: false
   retention: 72h            # traces kept 3 days (overridden per env)
+  # Dashboards run TraceQL metrics (rate/quantile) over the dashboard time range;
+  # default limit is 3h. Allow up to the retention window.
+  queryFrontend:
+    metrics:
+      max_duration: 168h
   resources:
     requests:
       cpu: 100m
