@@ -2,8 +2,9 @@
 
 ```
 DIGIT service (Jaeger client) --UDP 6831 / sampling 5778--> otel-agent (DaemonSet, hostPorts)
-                                                              |-- OTLP --> tempo.tracing:4317  (Grafana datasource "Tempo")
-                                                              `-- OTLP --> jaeger-collector.jaeger:4317   (dev only, keeps Jaeger UI)
+                                                              `-- OTLP --> tempo.tracing:4317  (Grafana datasource "Tempo")
+OTel-SDK apps (inventory, ...)  --OTLP gRPC <node IP>:4317-->  otel-agent
+Alloy (dev, ns logging) OTLP receiver                  -->  tempo.tracing:4318
 ```
 
 Services need **no change**: they already send to `<node IP>:6831` and read sampling
@@ -27,19 +28,32 @@ helm upgrade --install tempo grafana-community/tempo --version 3.2.2 -n tracing 
   -f tempo/values.yaml -f tempo/values-$ENV.yaml
 helm upgrade --install otel-agent open-telemetry/opentelemetry-collector --version 0.185.0 -n tracing \
   -f otel-agent/values.yaml -f otel-agent/values-$ENV.yaml
-# dev:  kubectl apply -f manifests/dev/   (Jaeger netpol + Grafana datasource ConfigMap)
+# dev:  kubectl apply -f manifests/dev/   (Grafana datasource ConfigMap)
 # uat:  see manifests/uat/grafana-values-tempo.yaml (helm upgrade grafana --reuse-values)
 ```
 
-## Dev cutover from jaeger-agent
-The otel-agent needs host ports 6831/6832/5778 that jaeger-agent held. jaeger-agent was
-parked (not deleted) with a nodeSelector that matches no node:
-```bash
-kubectl -n jaeger patch ds jaeger-agent --type merge \
-  -p '{"spec":{"template":{"spec":{"nodeSelector":{"bmc/jaeger-agent-parked":"true"}}}}}'
+## Jaeger removed from dev (2026-12-17)
+Dev ran Jaeger 1.76 all-in-one (ES storage) + jaeger-agent in ns `jaeger`. Removed:
+- otel-agent, Alloy and `inventory` repointed to Tempo first, then `kubectl delete ns jaeger`
+  (all-in-one, agent DS, oauth2-proxy, `/jaeger` + `/oauth2` ingresses, netpols)
+- Grafana: Jaeger datasource deleted (`grafana.deleteDatasources`), Loki "View Trace" link -> Tempo,
+  "Jaeger trace explorer" dashboard removed from ConfigMap `monitoring/grafana-k8s-observability`
+- `jaeger` dropped from `es-cluster/allow-es-clients` netpol; 72 `jaeger-span-*`/`jaeger-service-*`
+  indices (~4.4 GB) and their index templates deleted from ES
+- Backups of every object: `bmc-prod-hardening/dev-run/backup/jaeger-removal/` (local, not in git)
+
+Apps using the OTel Java agent must use OTLP, not the Jaeger exporter:
+```yaml
+- name: OTEL_NODE_IP
+  valueFrom: {fieldRef: {fieldPath: status.hostIP}}
+- name: OTEL_TRACES_EXPORTER
+  value: otlp
+- name: OTEL_EXPORTER_OTLP_ENDPOINT
+  value: http://$(OTEL_NODE_IP):4317
+- name: OTEL_EXPORTER_OTLP_PROTOCOL
+  value: grpc
 ```
-Rollback: `helm -n tracing uninstall otel-agent` then remove that nodeSelector
-(`kubectl -n jaeger patch ds jaeger-agent --type json -p '[{"op":"remove","path":"/spec/template/spec/nodeSelector/bmc~1jaeger-agent-parked"}]'`).
+`deploy-as-code/helm/charts/backbone-services/jaeger` is kept for now (not used by dev/UAT).
 
 ## Check
 - Grafana -> Explore -> Tempo -> Search (service.name), or TraceQL `{resource.service.name="zuul"}`
