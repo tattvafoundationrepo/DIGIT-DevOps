@@ -1,0 +1,11 @@
+apiVersion: v2
+name: traefik
+description: Traefik ingress for BMC/UPYOG. Serves the existing ingress-nginx Ingresses (kubernetesIngressNGINX provider) plus the global nginx behaviour (headers, / redirect, method filter, default cert).
+type: application
+version: 1.0.0
+appVersion: v3.8.2
+# Upstream chart 43.x needs Kubernetes >= 1.30.
+dependencies:
+- name: traefik
+  version: 43.3.0
+  repository: https://traefik.github.io/charts

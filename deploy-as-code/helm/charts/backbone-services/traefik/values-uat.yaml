@@ -1,0 +1,75 @@
+# BMC UAT. Release `traefik` in ns egov (next to ingress-nginx).
+# helm upgrade --install traefik . -n egov -f values-uat.yaml   (needs k3s >= 1.30, see README)
+bmc:
+  host: uat.tattvafoundation.org
+  globalMiddleware:
+    name: global-headers
+    stripServerHeader: true
+    responseHeaders:
+      Access-Control-Allow-Methods: GET, POST, OPTIONS
+      Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
+      Content-Security-Policy: 'default-src ''self''; base-uri ''self''; object-src ''none''; form-action ''self''; script-src ''self'' ''unsafe-inline'' ''unsafe-eval'' https://d1ad89wxkt5h4i.cloudfront.net https://unpkg.com; style-src ''self'' ''unsafe-inline'' https://fonts.googleapis.com https://maxcdn.bootstrapcdn.com https://cdn.datatables.net; font-src ''self'' data: https://fonts.gstatic.com https://maxcdn.bootstrapcdn.com; img-src ''self'' data: blob: https:; connect-src ''self'' https: wss:; worker-src ''self'' blob:; child-src ''self'' https: blob:; frame-src ''self'' https:; frame-ancestors ''self'';'
+      Expect-CT: enforce, max-age=86400
+      Permissions-Policy: geolocation=(), microphone=(), camera=()
+      Referrer-Policy: no-referrer-when-downgrade
+      Strict-Transport-Security: max-age=63072000; includeSubdomains; preload
+      X-Content-Security-Policy: 'default-src ''self''; base-uri ''self''; object-src ''none''; form-action ''self''; script-src ''self'' ''unsafe-inline'' ''unsafe-eval'' https://d1ad89wxkt5h4i.cloudfront.net https://unpkg.com; style-src ''self'' ''unsafe-inline'' https://fonts.googleapis.com https://maxcdn.bootstrapcdn.com https://cdn.datatables.net; font-src ''self'' data: https://fonts.gstatic.com https://maxcdn.bootstrapcdn.com; img-src ''self'' data: blob: https:; connect-src ''self'' https: wss:; worker-src ''self'' blob:; child-src ''self'' https: blob:; frame-src ''self'' https:; frame-ancestors ''self'';'
+      X-Content-Type-Options: nosniff
+      X-Download-Options: noopen
+      X-Frame-Options: sameorigin
+      X-XSS-Protection: 1; mode=block
+  rootRedirect: /digit-ui
+  allowedMethods:
+  - GET
+  - HEAD
+  - POST
+  - OPTIONS
+  defaultCertificateSecret: uat.tattvafoundation.org-tls-certs
+  tlsSecret: uat.tattvafoundation.org-tls-certs
+traefik:
+  deployment:
+    kind: DaemonSet
+    terminationGracePeriodSeconds: 60
+    lifecycle:
+      preStop:
+        exec:
+          command:
+          - sleep
+          - '10'
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  providers:
+    kubernetesCRD:
+      namespaces:
+      - egov
+  ports:
+    web:
+      http:
+        redirections:
+          entryPoint:
+            to: websecure
+            scheme: https
+            permanent: true
+      transport:
+        lifeCycle:
+          graceTimeOut: 30s
+          requestAcceptGraceTimeout: 10s
+    websecure:
+      transport:
+        lifeCycle:
+          graceTimeOut: 30s
+          requestAcceptGraceTimeout: 10s
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 384Mi
+  commonLabels:
+    purpose: traefik-uat
+  additionalArguments:
+  - --entryPoints.web.http.middlewares=egov-global-headers@kubernetescrd
+  - --entryPoints.websecure.http.middlewares=egov-global-headers@kubernetescrd
