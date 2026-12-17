@@ -1,0 +1,14 @@
+# Grafana dashboards for BMC prod, provisioned from git.
+# Apply:  kubectl apply -k deploy-as-code/bmc-prod/monitoring/grafana/dashboards --server-side
+# Folder = sub-directory = Grafana provider (see grafana/values.yaml -> dashboardProviders / dashboardsConfigMaps).
+namespace: monitoring
+generatorOptions:
+  disableNameSuffixHash: true
+  labels: {app.kubernetes.io/part-of: grafana-dashboards}
+configMapGenerator:
+- name: grafana-dash-bmc-services
+  files: [bmc-services/blackbox-exporter-http-prober.json, bmc-services/digit-services-red.json, bmc-services/elasticsearch-cluster-health.json, bmc-services/kafka-brokers-consumer-lag.json, bmc-services/platform-health-overview.json, bmc-services/postgresql-rds-health.json, bmc-services/redis-dashboard.json]
+- name: grafana-dash-kubernetes
+  files: [kubernetes/eks-ec2-infra-health-uptime.json, kubernetes/kubernetes-persistent-volumes.json, kubernetes/kubernetes-views-global.json, kubernetes/kubernetes-views-namespaces.json, kubernetes/kubernetes-views-nodes.json, kubernetes/kubernetes-views-pods.json, kubernetes/nginx-ingress-controller.json, kubernetes/node-exporter-full.json]
+- name: grafana-dash-logs-audit
+  files: [logs-audit/bmc-authentication-login-audit.json, logs-audit/kubernetes-logs-from-loki.json, logs-audit/log-triage-issue-finder.json]
