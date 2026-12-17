@@ -58,3 +58,12 @@ Apps using the OTel Java agent must use OTLP, not the Jaeger exporter:
 ## Check
 - Grafana -> Explore -> Tempo -> Search (service.name), or TraceQL `{resource.service.name="zuul"}`
 - Agent counters: `otelcol_receiver_accepted_spans`, `otelcol_exporter_sent_spans`, `otelcol_exporter_send_failed_spans` (port 8888, ServiceMonitor)
+
+## Dashboard: "Tracing - Find the Problem"
+Grafana -> Dashboards -> **Tracing - Find the Problem** (uid `bmc-tracing`)
+- dev: https://upyog.tattvagavi.org/grafana/d/bmc-tracing
+- UAT: https://uat.tattvafoundation.org/monitoring/d/bmc-tracing
+
+Top: counts of failed (error/5xx), 4xx and slow requests, p95. Graphs: per-service failures, p95, traffic,
+slowest operations. Tables: failed / slow / 4xx / slow-DB requests; click a Trace ID to open the request,
+then "Logs for this span" for Loki. Edit `dashboards/generate.py`, run it, then `kubectl apply -k dashboards`.
