@@ -122,7 +122,7 @@ panels.append({"type": "text", "title": "Search a specific trace", "id": nid(),
 
 dash = {
     "uid": "bmc-tracing", "title": "Tracing - Find the Problem", "tags": ["tracing", "tempo", "bmc"],
-    "timezone": "browser", "editable": True, "schemaVersion": 39, "version": 1, "refresh": "1m",
+    "timezone": "browser", "editable": True, "schemaVersion": 39, "version": 1, "refresh": "5m",
     "time": {"from": "now-1h", "to": "now"}, "graphTooltip": 1,
     "templating": {"list": [
         {"name": "service", "label": "service", "type": "query", "datasource": DS,
