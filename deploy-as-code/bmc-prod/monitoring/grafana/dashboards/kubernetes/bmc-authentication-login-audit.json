@@ -1,0 +1,1166 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "Completed OAuth logins and failed login attempts, separate from OTP-send requests. Refresh-token exchanges are excluded. Only safe metadata is logged; authentication credentials and tokens are never displayed.",
+  "editable": true,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    {
+      "targetBlank": false,
+      "title": "Platform overview",
+      "type": "link",
+      "url": "/monitoring/d/bmc-platform-overview"
+    },
+    {
+      "targetBlank": false,
+      "title": "Service logs",
+      "type": "link",
+      "url": "/monitoring/d/bmc-log-triage"
+    },
+    {
+      "targetBlank": false,
+      "title": "Service health",
+      "type": "link",
+      "url": "/monitoring/d/bmc-services-red"
+    }
+  ],
+  "panels": [
+    {
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "content": "**Authentication audit.** OTP requests and completed sign-ins are separate activities. “No events” means no completed or failed sign-in records were received in the selected time range. User identity can be unavailable for encrypted login requests; the audit does not decrypt credentials. Records are listed newest first.",
+        "mode": "markdown"
+      },
+      "title": "Authentication audit",
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "P8E80F9AEF21F6940"
+      },
+      "description": "Successful interactive OAuth token exchanges. OTP sends and refresh-token exchanges are not counted.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "green",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "displayName": "Completed logins",
+          "mappings": [
+            {
+              "options": {
+                "-1": {
+                  "color": "text",
+                  "text": "No events"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "noValue": "No data",
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 0,
+        "y": 2
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "value": 40
+        },
+        "textMode": "value",
+        "wideLayout": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "editorMode": "code",
+          "expr": "((sum(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` | event_type=\"LOGIN_COMPLETED\" [$__range])) or vector(0)) and on() (sum(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"LOGIN_COMPLETED|LOGIN_FAILED\" [$__range])) > 0)) or (vector(0) - 1)",
+          "legendFormat": "",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "title": "Completed logins",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "P8E80F9AEF21F6940"
+      },
+      "description": "Unsuccessful interactive OAuth exchanges; OTP-send failures are separate.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "orange",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "displayName": "Failed login attempts",
+          "mappings": [
+            {
+              "options": {
+                "-1": {
+                  "color": "text",
+                  "text": "No events"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "noValue": "No data",
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 4,
+        "y": 2
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "value": 40
+        },
+        "textMode": "value",
+        "wideLayout": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "editorMode": "code",
+          "expr": "((sum(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` | event_type=\"LOGIN_FAILED\" [$__range])) or vector(0)) and on() (sum(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"LOGIN_COMPLETED|LOGIN_FAILED\" [$__range])) > 0)) or (vector(0) - 1)",
+          "legendFormat": "",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "title": "Failed login attempts",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "P8E80F9AEF21F6940"
+      },
+      "description": "Completed / (completed + failed) login attempts. N/A means no recorded login attempts in this selection.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "blue",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "displayName": "Login success rate",
+          "mappings": [
+            {
+              "options": {
+                "-1": {
+                  "color": "text",
+                  "text": "N/A"
+                }
+              },
+              "type": "value"
+            },
+            {
+              "options": {
+                "match": "nan",
+                "result": {
+                  "color": "text",
+                  "text": "N/A"
+                }
+              },
+              "type": "special"
+            },
+            {
+              "options": {
+                "match": "null",
+                "result": {
+                  "color": "text",
+                  "text": "N/A"
+                }
+              },
+              "type": "special"
+            }
+          ],
+          "noValue": "N/A",
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 8,
+        "y": 2
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "value": 40
+        },
+        "textMode": "value",
+        "wideLayout": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "editorMode": "code",
+          "expr": "(100 * (sum(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` | event_type=\"LOGIN_COMPLETED\" [$__range])) or vector(0)) / ((sum(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` | event_type=\"LOGIN_COMPLETED\" [$__range])) or vector(0)) + (sum(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` | event_type=\"LOGIN_FAILED\" [$__range])) or vector(0)))) or (vector(0) - 1)",
+          "legendFormat": "",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "title": "Login success rate",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "P8E80F9AEF21F6940"
+      },
+      "description": "OTP-send requests, including rejected sends. These are not completed logins.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "purple",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "displayName": "OTP requests",
+          "mappings": [],
+          "noValue": "No data",
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 12,
+        "y": 2
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "value": 40
+        },
+        "textMode": "value",
+        "wideLayout": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` | event_type=\"OTP_REQUEST\" [$__range])) or vector(0)",
+          "legendFormat": "",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "title": "OTP requests",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "P8E80F9AEF21F6940"
+      },
+      "description": "Distinct nonempty login identifiers on completed events. Authorization-code exchanges may not supply a username.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "blue",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "displayName": "Identified logged-in users",
+          "mappings": [
+            {
+              "options": {
+                "-1": {
+                  "color": "text",
+                  "text": "No events"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "noValue": "No data",
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 16,
+        "y": 2
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "value": 40
+        },
+        "textMode": "value",
+        "wideLayout": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "editorMode": "code",
+          "expr": "((count(sum by (login_user)(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` | event_type=\"LOGIN_COMPLETED\" | login_user!=\"\" [$__range]))) or vector(0)) and on() (sum(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"LOGIN_COMPLETED|LOGIN_FAILED\" [$__range])) > 0)) or (vector(0) - 1)",
+          "legendFormat": "",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "title": "Identified logged-in users",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "P8E80F9AEF21F6940"
+      },
+      "description": "Distinct public source IPs across the selected activity. Unavailable or internal addresses are excluded.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "cyan",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "displayName": "Public source IPs",
+          "mappings": [],
+          "noValue": "No data",
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 20,
+        "y": 2
+      },
+      "id": 7,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "value": 40
+        },
+        "textMode": "value",
+        "wideLayout": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "editorMode": "code",
+          "expr": "count(sum by (source_ip)(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` | source_ip!=\"\" [$__range]))) or vector(0)",
+          "legendFormat": "",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "title": "Public source IPs",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "P8E80F9AEF21F6940"
+      },
+      "description": "Counts per bucket; completed logins, failed logins and OTP requests remain separate.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "Events / bucket",
+            "barAlignment": 0,
+            "drawStyle": "bars",
+            "fillOpacity": 65,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            }
+          },
+          "decimals": 0,
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Completed login"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "green",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed login"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "orange",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "OTP request"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 16,
+        "x": 0,
+        "y": 14
+      },
+      "id": 8,
+      "interval": "1m",
+      "maxDataPoints": 200,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` | event_type=\"LOGIN_COMPLETED\" [$__interval])) or vector(0)",
+          "legendFormat": "Completed login",
+          "queryType": "range",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` | event_type=\"LOGIN_FAILED\" [$__interval])) or vector(0)",
+          "legendFormat": "Failed login",
+          "queryType": "range",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` | event_type=\"OTP_REQUEST\" [$__interval])) or vector(0)",
+          "legendFormat": "OTP request",
+          "queryType": "range",
+          "refId": "C"
+        }
+      ],
+      "title": "Authentication activity over time",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "P8E80F9AEF21F6940"
+      },
+      "description": "HTTP statuses across selected audit events, including OTP requests.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 16,
+        "y": 14
+      },
+      "id": 9,
+      "options": {
+        "displayLabels": [
+          "name",
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "editorMode": "code",
+          "expr": "sum by (status_code)(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` [$__range]))",
+          "legendFormat": "HTTP {{status_code}}",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "title": "HTTP response distribution",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "P8E80F9AEF21F6940"
+      },
+      "description": "Populates after Zuul emits completed-login records. No OTP request is counted as a completed login.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "blue",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "min": 0,
+          "noValue": "No completed login records",
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "id": 10,
+      "options": {
+        "displayMode": "basic",
+        "minVizHeight": 20,
+        "minVizWidth": 0,
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Value/",
+          "values": false
+        },
+        "showUnfilled": false,
+        "valueMode": "color"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "editorMode": "code",
+          "expr": "topk(10,sum by (login_user)(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` | event_type=\"LOGIN_COMPLETED\" | login_user!=\"\" [$__range])))",
+          "legendFormat": "{{login_user}}",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "title": "Completed logins by user · top 10",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "P8E80F9AEF21F6940"
+      },
+      "description": "Populates after Zuul emits completed-login records. No OTP request is counted as a completed login.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "cyan",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "min": 0,
+          "noValue": "No completed login records",
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "id": 11,
+      "options": {
+        "displayMode": "basic",
+        "minVizHeight": 20,
+        "minVizWidth": 0,
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Value/",
+          "values": false
+        },
+        "showUnfilled": false,
+        "valueMode": "color"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "editorMode": "code",
+          "expr": "topk(10,sum by (source_ip)(count_over_time({namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` | event_type=\"LOGIN_COMPLETED\" | source_ip!=\"\" [$__range])))",
+          "legendFormat": "{{source_ip}}",
+          "queryType": "instant",
+          "refId": "A"
+        }
+      ],
+      "title": "Completed logins by public IP · top 10",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "P8E80F9AEF21F6940"
+      },
+      "description": "Completed and failed logins plus OTP requests. Usernames/types/tenants are optional metadata. No passwords, OTP values, session tokens or response bodies are displayed.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "inspect": false
+          },
+          "mappings": [
+            {
+              "options": {
+                "": {
+                  "index": 0,
+                  "text": "—"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "noValue": "—"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Activity"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "LOGIN_COMPLETED": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "Login completed"
+                      },
+                      "LOGIN_FAILED": {
+                        "color": "orange",
+                        "index": 1,
+                        "text": "Login failed"
+                      },
+                      "OTP_REQUEST": {
+                        "color": "purple",
+                        "index": 2,
+                        "text": "OTP requested"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 210
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "HTTP status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "id": 12,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Time"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "direction": "backward",
+          "editorMode": "code",
+          "expr": "{namespace=\"egov\",app=\"zuul\",pod=~\"${pod:regex}\"} |= \"LOGIN_AUDIT\" | regexp `LOGIN_AUDIT (?P<event>\\{.*\\})` | line_format `{{.event}}` | json event_type=\"eventType\",login_user=\"loginUser\",source_ip=\"clientIp\",status_code=\"statusCode\",user_type=\"userType\",tenant_id=\"tenantId\" | __error__=\"\" | label_format event_type=`{{if .event_type}}{{.event_type}}{{else}}OTP_REQUEST{{end}}` | drop event | event_type=~\"${activity:regex}\" | status_code=~\"${result:regex}[0-9]{2}\" | login_user=~`.*${user:regex}.*` | source_ip=~`.*${source_ip:regex}.*` | line_format `{\"activity\":{{printf \"%q\" .event_type}},\"user\":{{printf \"%q\" .login_user}},\"type\":{{printf \"%q\" .user_type}},\"tenant\":{{printf \"%q\" .tenant_id}},\"sourceIp\":{{printf \"%q\" .source_ip}},\"status\":{{printf \"%q\" .status_code}}}`",
+          "legendFormat": "",
+          "maxLines": 1000,
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Login and OTP records — newest first",
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "extractFields",
+          "options": {
+            "format": "json",
+            "replace": false,
+            "source": "Line"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "Time",
+                "activity",
+                "user",
+                "type",
+                "tenant",
+                "sourceIp",
+                "status"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "Time": 0,
+              "activity": 1,
+              "sourceIp": 5,
+              "status": 6,
+              "tenant": 4,
+              "type": 3,
+              "user": 2
+            },
+            "renameByName": {
+              "activity": "Activity",
+              "sourceIp": "Public source IP",
+              "status": "HTTP status",
+              "tenant": "Tenant",
+              "type": "User type",
+              "user": "User / mobile"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "desc": true,
+                "field": "Time"
+              }
+            ]
+          }
+        }
+      ],
+      "type": "table"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": [
+    "bmc-prod",
+    "zuul",
+    "authentication",
+    "audit"
+  ],
+  "templating": {
+    "list": [
+      {
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "includeAll": true,
+        "label": "Activity",
+        "multi": true,
+        "name": "activity",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "Completed login",
+            "value": "LOGIN_COMPLETED"
+          },
+          {
+            "selected": false,
+            "text": "Failed login",
+            "value": "LOGIN_FAILED"
+          },
+          {
+            "selected": false,
+            "text": "OTP request",
+            "value": "OTP_REQUEST"
+          }
+        ],
+        "query": "Completed login : LOGIN_COMPLETED,Failed login : LOGIN_FAILED,OTP request : OTP_REQUEST",
+        "type": "custom"
+      },
+      {
+        "allValue": "[1-5]",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "includeAll": true,
+        "label": "HTTP result",
+        "multi": true,
+        "name": "result",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "Success (2xx)",
+            "value": "2"
+          },
+          {
+            "selected": false,
+            "text": "Redirect (3xx)",
+            "value": "3"
+          },
+          {
+            "selected": false,
+            "text": "Client error (4xx)",
+            "value": "4"
+          },
+          {
+            "selected": false,
+            "text": "Server error (5xx)",
+            "value": "5"
+          }
+        ],
+        "query": "Success (2xx) : 2,Redirect (3xx) : 3,Client error (4xx) : 4,Server error (5xx) : 5",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "label": "User / mobile contains",
+        "name": "user",
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "query": "",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "label": "Public IP contains",
+        "name": "source_ip",
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "query": "",
+        "type": "textbox"
+      },
+      {
+        "allValue": ".+",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "loki",
+          "uid": "P8E80F9AEF21F6940"
+        },
+        "includeAll": true,
+        "label": "Gateway pod",
+        "multi": true,
+        "name": "pod",
+        "options": [],
+        "query": {
+          "label": "pod",
+          "refId": "LokiVariableQueryEditor-VariableQuery",
+          "stream": "{namespace=\"egov\",app=\"zuul\"}",
+          "type": 1
+        },
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "30s",
+      "1m",
+      "5m",
+      "15m"
+    ],
+    "time_options": [
+      "1h",
+      "6h",
+      "12h",
+      "24h",
+      "2d",
+      "7d"
+    ]
+  },
+  "timezone": "browser",
+  "title": "BMC — Authentication & Login Audit",
+  "uid": "bmc-login-audit"
+}

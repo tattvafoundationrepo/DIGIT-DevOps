@@ -1,0 +1,28 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: loki-gchat-alerts          # name kept; now delivers to Slack (gchat-alert-bridge no longer exists)
+  namespace: egov
+  labels: {release: kube-prometheus-stack}
+spec:
+  route:
+    receiver: slack-service-errors
+    groupBy: [alertname, app, code]
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 4h
+    matchers:
+    - {name: route, value: gchat, matchType: "="}
+  receivers:
+  - name: slack-service-errors
+    slackConfigs:
+    - apiURL: {name: alertmanager-slack-webhook, key: url}   # secret created by hand, not in git
+      channel: "#digit-alert"
+      sendResolved: true
+      username: Alertmanager
+      title: '[{{ .Status | toUpper }}] Prod | {{ .CommonLabels.alertname }} {{ .CommonLabels.app }}'
+      text: |-
+        {{ range .Alerts }}*Service:* {{ .Labels.app }}  *Code:* {{ .Labels.code }}
+        *Summary:* {{ .Annotations.summary }}
+        {{ .Annotations.description }}
+        {{ end }}

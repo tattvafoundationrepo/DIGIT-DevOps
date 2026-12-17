@@ -1,0 +1,84 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: bmc-platform-alerts
+  namespace: monitoring
+  labels: {release: kube-prometheus-stack, app: kube-prometheus-stack}
+spec:
+  groups:
+  - name: bmc-availability
+    rules:
+    - alert: BmcSiteDown
+      expr: probe_success{job=~"blackbox|egov-blackbox"} == 0
+      for: 3m
+      labels: {severity: critical}
+      annotations:
+        summary: "Site check failing: {{ $labels.instance }}"
+        description: "Blackbox probe to {{ $labels.instance }} has failed for 3 minutes. Users likely cannot reach the portal."
+    - alert: BmcScrapeTargetDown
+      expr: up == 0
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "Monitoring target down: {{ $labels.job }}"
+        description: "{{ $labels.job }} ({{ $labels.instance }}) has not answered Prometheus for 10 minutes."
+  - name: bmc-data
+    rules:
+    - alert: BmcPostgresDown
+      expr: pg_up == 0
+      for: 2m
+      labels: {severity: critical}
+      annotations:
+        summary: "Postgres (RDS bmc-prod-db) unreachable"
+        description: "postgres-exporter cannot connect to the production database."
+    - alert: BmcPostgresConnectionsHigh
+      expr: sum(pg_stat_activity_count) / max(pg_settings_max_connections) > 0.8
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "Postgres connections above 80% of max"
+        description: "{{ $value | humanizePercentage }} of max_connections are in use."
+    - alert: BmcElasticsearchRed
+      expr: max(elasticsearch_cluster_health_status{color="red"}) == 1
+      for: 5m
+      labels: {severity: critical}
+      annotations:
+        summary: "Elasticsearch cluster is RED"
+        description: "Some primary shards are unassigned. Search and indexing are affected."
+    - alert: BmcElasticsearchYellow
+      expr: max(elasticsearch_cluster_health_status{color="yellow"}) == 1
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "Elasticsearch cluster YELLOW for 30m"
+        description: "Replica shards are unassigned."
+    - alert: BmcKafkaBrokerMissing
+      expr: max(kafka_brokers) < 3
+      for: 5m
+      labels: {severity: critical}
+      annotations:
+        summary: "Kafka has {{ $value }} of 3 brokers"
+        description: "A Kafka broker is down. Persister and indexer may stop processing."
+  - name: bmc-nodes
+    rules:
+    - alert: BmcNodeMemoryHigh
+      expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 0.90
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "Node memory above 90%: {{ $labels.instance }}"
+        description: "Memory usage is {{ $value | humanizePercentage }}. Risk of OOM kills and evictions."
+    - alert: BmcNodeDiskHigh
+      expr: (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) > 0.85
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "Node disk above 85%: {{ $labels.instance }} {{ $labels.mountpoint }}"
+        description: "Disk usage is {{ $value | humanizePercentage }}."
+    - alert: BmcJobFailed
+      expr: (kube_job_status_failed > 0) and on (namespace, job_name) (time() - kube_job_status_start_time < 3600)
+      for: 1m
+      labels: {severity: warning}
+      annotations:
+        summary: "Job failed: {{ $labels.namespace }}/{{ $labels.job_name }}"
+        description: "A Kubernetes Job (e.g. backup or cron task) failed in the last hour."
