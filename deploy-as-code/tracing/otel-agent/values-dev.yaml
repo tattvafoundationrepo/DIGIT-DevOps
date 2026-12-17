@@ -1,0 +1,23 @@
+# Dev: send every span to Tempo AND to the existing Jaeger (ES-backed),
+# so the Jaeger UI keeps working while the team moves to Grafana/Tempo.
+config:
+  processors:
+    resource:
+      attributes:
+        - {key: deployment.environment, value: dev, action: upsert}
+        - {key: k8s.cluster.name, value: bmc-dev, action: upsert}
+  exporters:
+    otlp/jaeger:
+      endpoint: jaeger-collector.jaeger.svc.cluster.local:4317
+      tls:
+        insecure: true
+      sending_queue:
+        enabled: true
+        queue_size: 2000
+      retry_on_failure:
+        enabled: true
+        max_elapsed_time: 120s
+  service:
+    pipelines:
+      traces:
+        exporters: [otlp/tempo, otlp/jaeger]

@@ -1,0 +1,6 @@
+config:
+  processors:
+    resource:
+      attributes:
+        - {key: deployment.environment, value: uat, action: upsert}
+        - {key: k8s.cluster.name, value: bmc-uat, action: upsert}
