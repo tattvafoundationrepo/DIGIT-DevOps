@@ -47,6 +47,26 @@ every upgrade (no `adminPassword` set). That's harmless because the real admin p
 `helm diff` status on 17-Dec: kube-prometheus-stack, loki-stack, cloudwatch-exporter **0 changes**; blackbox only cosmetic
 (namespace field, config checksum); grafana only the redacted secrets.
 
-## Dashboards
-`grafana/dashboards/<folder>/*.json`. Import via Grafana → Dashboards → Import (keep the same UID to overwrite).
-Export again after editing in the UI and commit, until they're provisioned automatically (TODO: sidecar ConfigMaps).
+## Dashboards (provisioned from git)
+`grafana/dashboards/<folder>/*.json` are turned into ConfigMaps (`grafana/dashboards/kustomization.yaml`) and loaded by
+Grafana file providers (`grafana/values.yaml`):
+
+| Folder in git | Grafana folder | Dashboards |
+|---|---|---|
+| `bmc-services/` | BMC Services | Platform Health Overview (**home page**), DIGIT Services RED, PostgreSQL, Elasticsearch, Kafka, Redis, Blackbox |
+| `kubernetes/` | Kubernetes | Views Global/Namespaces/Nodes/Pods, Node Exporter Full, Persistent Volumes, EKS+EC2 Infra, NGINX Ingress controller |
+| `logs-audit/` | Logs & Audit | Kubernetes Logs from Loki, Log Triage, Authentication & Login Audit |
+
+**To change a dashboard:** edit it in the Grafana UI (allowed) → *Save* → Share → Export → *Export for sharing externally: OFF*
+→ replace the JSON file in git (keep the file name, the `uid` must not change) → PR → after merge:
+```bash
+kubectl apply -k deploy-as-code/bmc-prod/monitoring/grafana/dashboards --server-side --field-manager=bmc-gitops
+```
+Grafana picks the files up within 60 s (no restart). If you don't commit, a UI edit is overwritten the next time that file changes in git.
+**Add** a dashboard: put the JSON in a folder and add it to `kustomization.yaml`. **Delete**: remove the file and the line.
+Each folder's ConfigMap must stay under 1 MiB (kubernetes/ is ~700 KB).
+
+Datasource UIDs are pinned (Prometheus `PBFA97CFB590B2093`, Loki `P8E80F9AEF21F6940`), so dashboards keep working if Grafana's DB is lost.
+
+Removed on 17-Dec-2026: *Trace Workbench* (needed Tempo, which doesn't exist), *Kubernetes Nginx Ingress Dashboard* (duplicate),
+*Loki Issue Finder* (duplicate; its queries timed out). Datasources removed: Tempo ×3, PMM VictoriaMetrics, broken "CloudWatch".

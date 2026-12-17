@@ -1,4 +1,5 @@
 # grafana chart 7.3.0 (Grafana 10.3.1) - BMC prod, ns monitoring. Exported from live release 17-Dec-2026.
+# Dashboards: grafana/dashboards/<folder>/*.json -> ConfigMaps (kustomization.yaml) -> providers below.
 # envRenderSecret values are redacted: pass them with --set at deploy time (README).
 admin:
   existingSecret: ''
@@ -27,44 +28,38 @@ dashboardProviders:
   dashboardproviders.yaml:
     apiVersion: 1
     providers:
-    - disableDeletion: true
-      editable: true
-      folder: Kubernetes
-      name: grafana-dashboards-kubernetes
-      options:
-        path: /var/lib/grafana/dashboards/grafana-dashboards-kubernetes
+    - name: bmc-services
       orgId: 1
+      folder: BMC Services
       type: file
-dashboards:
-  grafana-dashboards-kubernetes:
-    BlackBox:
-      token: ''
-      url: https://raw.githubusercontent.com/egovernments/configs/master/monitoring-dashboards/blackbox.json
-    Loki-Logs:
-      token: ''
-      url: https://raw.githubusercontent.com/egovernments/configs/master/monitoring-dashboards/loki.json
-    Redis-dashboard:
-      token: ''
-      url: https://raw.githubusercontent.com/egovernments/configs/master/monitoring-dashboards/Redis-dashboard.json
-    ingress-dashboard:
-      token: ''
-      url: https://raw.githubusercontent.com/egovernments/configs/master/monitoring-dashboards/k8s-ingress-dashbaord.json
-    k8s-views-global:
-      token: ''
-      url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/master/dashboards/k8s-views-global.json
-    k8s-views-namespaces:
-      token: ''
-      url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/master/dashboards/k8s-views-namespaces.json
-    k8s-views-nodes:
-      token: ''
-      url: https://raw.githubusercontent.com/egovernments/configs/master/monitoring-dashboards/k8s-views-nodes.json
-    k8s-views-pods:
-      token: ''
-      url: https://raw.githubusercontent.com/egovernments/configs/refs/heads/master/monitoring-dashboards/Kubernetes-Views-Pods.json
-    persistent-volumes:
-      token: ''
-      url: https://raw.githubusercontent.com/egovernments/configs/master/monitoring-dashboards/kubernetes-persistent-volumes.json
-dashboardsConfigMaps: {}
+      disableDeletion: false
+      allowUiUpdates: true
+      updateIntervalSeconds: 60
+      options:
+        path: /var/lib/grafana/dashboards/bmc-services
+    - name: kubernetes
+      orgId: 1
+      folder: Kubernetes
+      type: file
+      disableDeletion: false
+      allowUiUpdates: true
+      updateIntervalSeconds: 60
+      options:
+        path: /var/lib/grafana/dashboards/kubernetes
+    - name: logs-audit
+      orgId: 1
+      folder: Logs & Audit
+      type: file
+      disableDeletion: false
+      allowUiUpdates: true
+      updateIntervalSeconds: 60
+      options:
+        path: /var/lib/grafana/dashboards/logs-audit
+dashboards: {}
+dashboardsConfigMaps:
+  bmc-services: grafana-dash-bmc-services
+  kubernetes: grafana-dash-kubernetes
+  logs-audit: grafana-dash-logs-audit
 datasources:
   datasources.yaml:
     apiVersion: 1
@@ -75,13 +70,18 @@ datasources:
       name: Prometheus
       type: prometheus
       url: http://kube-prometheus-stack-prometheus:9090
+      uid: PBFA97CFB590B2093
     - access: proxy
       editable: false
       name: Loki
       type: loki
       url: http://loki-stack:3100
+      uid: P8E80F9AEF21F6940
+    deleteDatasources:
+    - name: Tempo
+      orgId: 1
 deploymentStrategy:
-  type: RollingUpdate
+  type: Recreate
 dnsConfig: {}
 dnsPolicy: null
 downloadDashboards:

@@ -1,177 +1,176 @@
 {
-  "id": null,
-  "panels": [
+ "panels": [
+  {
+   "gridPos": {
+    "h": 3,
+    "w": 6,
+    "x": 0,
+    "y": 0
+   },
+   "targets": [
     {
-      "gridPos": {
-        "h": 3,
-        "w": 6,
-        "x": 0,
-        "y": 0
-      },
-      "targets": [
-        {
-          "expr": "count(kube_node_info)",
-          "legendFormat": "nodes"
-        }
-      ],
-      "title": "Total Nodes",
-      "type": "stat"
-    },
-    {
-      "gridPos": {
-        "h": 3,
-        "w": 6,
-        "x": 6,
-        "y": 0
-      },
-      "targets": [
-        {
-          "expr": "100 - (avg by(instance)(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
-          "legendFormat": "cpu"
-        }
-      ],
-      "title": "Cluster CPU Usage (%)",
-      "type": "stat"
-    },
-    {
-      "gridPos": {
-        "h": 3,
-        "w": 6,
-        "x": 12,
-        "y": 0
-      },
-      "targets": [
-        {
-          "expr": "(1 - (avg(node_memory_MemAvailable_bytes) / avg(node_memory_MemTotal_bytes))) * 100",
-          "legendFormat": "memory"
-        }
-      ],
-      "title": "Cluster Memory Usage (%)",
-      "type": "stat"
-    },
-    {
-      "gridPos": {
-        "h": 3,
-        "w": 6,
-        "x": 18,
-        "y": 0
-      },
-      "targets": [
-        {
-          "expr": "(1 - (avg(node_filesystem_free_bytes{fstype!=\"tmpfs\"}) / avg(node_filesystem_size_bytes{fstype!=\"tmpfs\"}))) * 100",
-          "legendFormat": "disk"
-        }
-      ],
-      "title": "Cluster Disk Usage (%)",
-      "type": "stat"
-    },
-    {
-      "gridPos": {
-        "h": 3,
-        "w": 6,
-        "x": 0,
-        "y": 3
-      },
-      "targets": [
-        {
-          "expr": "avg(avg_over_time(up[30d])) * 100",
-          "legendFormat": "SLA"
-        }
-      ],
-      "title": "Cluster SLA (30d)",
-      "type": "stat"
-    },
-    {
-      "columns": [],
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 6,
-        "y": 3
-      },
-      "targets": [
-        {
-          "expr": "avg_over_time(up[30d]) * 100",
-          "legendFormat": "{{instance}}"
-        }
-      ],
-      "title": "Node SLA (30d)",
-      "type": "table"
-    },
-    {
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 0,
-        "y": 9
-      },
-      "targets": [
-        {
-          "expr": "100 - (avg by(instance)(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
-          "legendFormat": "{{instance}}"
-        }
-      ],
-      "title": "CPU Usage per Node",
-      "type": "timeseries"
-    },
-    {
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 12,
-        "y": 9
-      },
-      "targets": [
-        {
-          "expr": "(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100",
-          "legendFormat": "{{instance}}"
-        }
-      ],
-      "title": "Memory Usage per Node",
-      "type": "timeseries"
-    },
-    {
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 0,
-        "y": 15
-      },
-      "targets": [
-        {
-          "expr": "(1 - (node_filesystem_free_bytes{fstype!=\"tmpfs\"} / node_filesystem_size_bytes{fstype!=\"tmpfs\"})) * 100",
-          "legendFormat": "{{instance}}"
-        }
-      ],
-      "title": "Disk Usage per Node",
-      "type": "timeseries"
-    },
-    {
-      "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 12,
-        "y": 15
-      },
-      "targets": [
-        {
-          "expr": "up",
-          "legendFormat": "{{instance}}"
-        }
-      ],
-      "title": "Node Uptime",
-      "type": "timeseries"
+     "expr": "count(kube_node_info)",
+     "legendFormat": "nodes"
     }
-  ],
-  "refresh": "30s",
-  "schemaVersion": 36,
-  "tags": [
-    "infra",
-    "uptime",
-    "eks",
-    "ec2"
-  ],
-  "timezone": "browser",
-  "title": "EKS + EC2 Infra Health & Uptime",
-  "uid": "b0b6a76d-83b5-41cc-a820-990e420f41bb"
+   ],
+   "title": "Total Nodes",
+   "type": "stat"
+  },
+  {
+   "gridPos": {
+    "h": 3,
+    "w": 6,
+    "x": 6,
+    "y": 0
+   },
+   "targets": [
+    {
+     "expr": "100 - (avg by(instance)(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
+     "legendFormat": "cpu"
+    }
+   ],
+   "title": "Cluster CPU Usage (%)",
+   "type": "stat"
+  },
+  {
+   "gridPos": {
+    "h": 3,
+    "w": 6,
+    "x": 12,
+    "y": 0
+   },
+   "targets": [
+    {
+     "expr": "(1 - (avg(node_memory_MemAvailable_bytes) / avg(node_memory_MemTotal_bytes))) * 100",
+     "legendFormat": "memory"
+    }
+   ],
+   "title": "Cluster Memory Usage (%)",
+   "type": "stat"
+  },
+  {
+   "gridPos": {
+    "h": 3,
+    "w": 6,
+    "x": 18,
+    "y": 0
+   },
+   "targets": [
+    {
+     "expr": "(1 - (avg(node_filesystem_free_bytes{fstype!=\"tmpfs\"}) / avg(node_filesystem_size_bytes{fstype!=\"tmpfs\"}))) * 100",
+     "legendFormat": "disk"
+    }
+   ],
+   "title": "Cluster Disk Usage (%)",
+   "type": "stat"
+  },
+  {
+   "gridPos": {
+    "h": 3,
+    "w": 6,
+    "x": 0,
+    "y": 3
+   },
+   "targets": [
+    {
+     "expr": "avg(avg_over_time(up[30d])) * 100",
+     "legendFormat": "SLA"
+    }
+   ],
+   "title": "Cluster SLA (30d)",
+   "type": "stat"
+  },
+  {
+   "columns": [],
+   "gridPos": {
+    "h": 6,
+    "w": 12,
+    "x": 6,
+    "y": 3
+   },
+   "targets": [
+    {
+     "expr": "avg_over_time(up[30d]) * 100",
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "title": "Node SLA (30d)",
+   "type": "table"
+  },
+  {
+   "gridPos": {
+    "h": 6,
+    "w": 12,
+    "x": 0,
+    "y": 9
+   },
+   "targets": [
+    {
+     "expr": "100 - (avg by(instance)(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "title": "CPU Usage per Node",
+   "type": "timeseries"
+  },
+  {
+   "gridPos": {
+    "h": 6,
+    "w": 12,
+    "x": 12,
+    "y": 9
+   },
+   "targets": [
+    {
+     "expr": "(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100",
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "title": "Memory Usage per Node",
+   "type": "timeseries"
+  },
+  {
+   "gridPos": {
+    "h": 6,
+    "w": 12,
+    "x": 0,
+    "y": 15
+   },
+   "targets": [
+    {
+     "expr": "(1 - (node_filesystem_free_bytes{fstype!=\"tmpfs\"} / node_filesystem_size_bytes{fstype!=\"tmpfs\"})) * 100",
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "title": "Disk Usage per Node",
+   "type": "timeseries"
+  },
+  {
+   "gridPos": {
+    "h": 6,
+    "w": 12,
+    "x": 12,
+    "y": 15
+   },
+   "targets": [
+    {
+     "expr": "up",
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "title": "Node Uptime",
+   "type": "timeseries"
+  }
+ ],
+ "refresh": "30s",
+ "schemaVersion": 36,
+ "tags": [
+  "infra",
+  "uptime",
+  "eks",
+  "ec2"
+ ],
+ "timezone": "browser",
+ "title": "EKS + EC2 Infra Health & Uptime",
+ "uid": "b0b6a76d-83b5-41cc-a820-990e420f41bb"
 }
