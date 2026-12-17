@@ -1,0 +1,67 @@
+{{- $b := .Values.bmc }}
+{{- if $b.rootRedirect }}
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: root-redirect
+  namespace: {{ .Release.Namespace }}
+spec:
+  redirectRegex:
+    regex: '^(https?)://([^/]+)/(\?.*)?$'
+    replacement: '${1}://${2}{{ $b.rootRedirect }}'
+    permanent: false
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: global-root-redirect
+  namespace: {{ .Release.Namespace }}
+spec:
+  entryPoints: [websecure]
+  routes:
+  - match: Host(`{{ $b.host }}`) && Path(`/`)
+    priority: 100000
+    middlewares: [{name: root-redirect}]
+    services: [{name: noop@internal, kind: TraefikService}]
+  {{- with $b.tlsSecret }}
+  tls: {secretName: {{ . }}}
+  {{- end }}
+---
+{{- end }}
+{{- if $b.allowedMethods }}
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: deny-all
+  namespace: {{ .Release.Namespace }}
+spec:
+  ipAllowList:
+    sourceRange: [255.255.255.255/32]
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: global-method-filter
+  namespace: {{ .Release.Namespace }}
+spec:
+  entryPoints: [websecure]
+  routes:
+  - match: '!({{ range $i, $m := $b.allowedMethods }}{{ if $i }} || {{ end }}Method(`{{ $m }}`){{ end }})'
+    priority: 200000
+    middlewares: [{name: deny-all}]
+    services: [{name: noop@internal, kind: TraefikService}]
+  {{- with $b.tlsSecret }}
+  tls: {secretName: {{ . }}}
+  {{- end }}
+---
+{{- end }}
+{{- with $b.defaultCertificateSecret }}
+apiVersion: traefik.io/v1alpha1
+kind: TLSStore
+metadata:
+  name: default
+  namespace: {{ $.Release.Namespace }}
+spec:
+  defaultCertificate:
+    secretName: {{ . }}
+{{- end }}
