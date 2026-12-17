@@ -1,0 +1,44 @@
+# BMC extras (rendered by templates/ in this chart). Upstream Traefik values go under `traefik:`.
+bmc:
+  # Host the global routes match (root redirect, method filter).
+  host: ""
+  # Middleware put on every entrypoint (see traefik.additionalArguments in the env values).
+  globalMiddleware:
+    name: global-headers
+    stripServerHeader: true      # ingress-nginx hides the backend Server header
+    responseHeaders: {}          # = ingress-nginx `add-headers` ConfigMap
+  # `/` -> this path (ingress-nginx server-snippet / app-root). Empty = off.
+  rootRedirect: ""
+  # Only these methods reach the apps; others get 403 (ingress-nginx returned 405). Empty = off.
+  allowedMethods: []
+  # Secret served when no Ingress cert matches (= ingress-nginx --default-ssl-certificate). Empty = off.
+  defaultCertificateSecret: ""
+  # TLS secret for the global https routes.
+  tlsSecret: ""
+
+traefik:
+  ingressClass:
+    enabled: false
+  providers:
+    kubernetesIngress:
+      enabled: false
+    kubernetesCRD:
+      enabled: true
+      allowCrossNamespace: false
+    kubernetesIngressNGINX:
+      enabled: true
+      controllerClass: k8s.io/ingress-nginx
+      ingressClass: nginx
+      publishService:
+        enabled: false
+      allowSnippetAnnotations: true
+      strictValidatePathType: false
+  service:
+    spec:
+      type: ClusterIP   # traffic comes in through the old ingress-nginx Service (selector points here)
+  metrics:
+    prometheus: {}
+  log:
+    level: INFO
+  accessLog:
+    enabled: true
