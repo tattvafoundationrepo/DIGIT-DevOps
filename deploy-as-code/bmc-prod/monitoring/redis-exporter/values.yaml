@@ -1,0 +1,11 @@
+# prometheus-community/prometheus-redis-exporter 6.40.0 - BMC prod, namespace backbone
+# Scrapes backbone/redis (3.2, no auth). Feeds the Grafana "Redis Dashboard".
+fullnameOverride: prometheus-redis-exporter   # name the old static scrape job expected
+redisAddress: redis://redis.backbone.svc.cluster.local:6379
+resources:
+  requests: {cpu: 10m, memory: 32Mi}
+  limits: {memory: 128Mi}
+# Scraped by the static job 'redis-exporter' in kube-prometheus-stack values (adds namespace=backbone for the dashboard).
+# ServiceMonitor discovery did not pick this Service up on Prometheus 2.49 (17-Dec), so it stays off.
+serviceMonitor:
+  enabled: false
