@@ -1,0 +1,47 @@
+# UAT Grafana (chart grafana 7.3.0, release grafana, ns monitoring) has no datasource
+# sidecar, so Tempo is added to its datasources values. Apply with:
+#   helm upgrade grafana grafana/grafana --version 7.3.0 -n monitoring --reuse-values \
+#     -f deploy-as-code/tracing/manifests/uat/grafana-values-tempo.yaml
+# Prometheus/Loki entries are unchanged from before (no uid added, so dashboards keep working).
+# (this list REPLACES the datasources list, so Prometheus and Loki are repeated here)
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://kube-prometheus-stack-prometheus:9090
+        isDefault: true
+        basicAuth: false
+      - name: Loki
+        type: loki
+        access: proxy
+        url: http://loki-stack:3100
+        editable: false
+      - name: Tempo
+        uid: tempo
+        type: tempo
+        access: proxy
+        url: http://tempo.tracing.svc.cluster.local:3200
+        editable: false
+        jsonData:
+          nodeGraph:
+            enabled: true
+          traceQuery:
+            timeShiftEnabled: true
+            spanStartTimeShift: "-5m"
+            spanEndTimeShift: "5m"
+          tracesToLogsV2:
+            datasourceUid: P8E80F9AEF21F6940   # Loki's auto uid (derived from its name)
+            spanStartTimeShift: "-5m"
+            spanEndTimeShift: "5m"
+            tags:
+              - key: service.name
+                value: app
+          lokiSearch:
+            datasourceUid: P8E80F9AEF21F6940
+
+# The PVC was expanded to 10Gi by hand; keep values in step or helm refuses to shrink it.
+persistence:
+  size: 10Gi

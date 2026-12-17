@@ -1,0 +1,6 @@
+tempo:
+  retention: 168h           # 7 days on UAT (QA needs traces for older bugs)
+# local-path PV pins the pod to one node; use k8s-node3 (most free memory).
+# 'rebirth' is ~92% memory-requested.
+nodeSelector:
+  kubernetes.io/hostname: k8s-node3
