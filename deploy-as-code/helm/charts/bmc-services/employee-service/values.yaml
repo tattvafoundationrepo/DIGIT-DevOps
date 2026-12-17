@@ -73,10 +73,16 @@
             value: "-javaagent:/opt/opentelemetry-javaagent.jar"
           - name: OTEL_SERVICE_NAME
             value: "employee-service"
+          - name: OTEL_NODE_IP
+            valueFrom:
+              fieldRef:
+                fieldPath: status.hostIP
           - name: OTEL_TRACES_EXPORTER
-            value: "jaeger"
-          - name: OTEL_EXPORTER_JAEGER_ENDPOINT
-            value: "http://jaeger-collector.jaeger.svc.cluster.local:14250"
+            value: "otlp"
+          - name: OTEL_EXPORTER_OTLP_ENDPOINT
+            value: "http://$(OTEL_NODE_IP):4317"
+          - name: OTEL_EXPORTER_OTLP_PROTOCOL
+            value: "grpc"
           - name: OTEL_METRICS_EXPORTER
             value: "none"
           - name: OTEL_LOGS_EXPORTER
