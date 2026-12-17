@@ -1,0 +1,39 @@
+# Dev Grafana (kube-prometheus-stack) loads datasources from ConfigMaps
+# labelled grafana_datasource=1 in any namespace (sidecar.datasources.searchNamespace=ALL).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasource-tempo
+  namespace: tracing
+  labels:
+    grafana_datasource: "1"
+data:
+  tempo.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Tempo
+        uid: tempo
+        type: tempo
+        access: proxy
+        url: http://tempo.tracing.svc.cluster.local:3200
+        editable: false
+        jsonData:
+          nodeGraph:
+            enabled: true
+          search:
+            hide: false
+          traceQuery:
+            timeShiftEnabled: true
+            spanStartTimeShift: "-5m"
+            spanEndTimeShift: "5m"
+          tracesToLogsV2:
+            datasourceUid: loki
+            spanStartTimeShift: "-5m"
+            spanEndTimeShift: "5m"
+            filterByTraceID: false
+            filterBySpanID: false
+            tags:
+              - key: service.name
+                value: service_name
+          lokiSearch:
+            datasourceUid: loki

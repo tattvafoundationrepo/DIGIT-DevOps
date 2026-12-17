@@ -1,0 +1,20 @@
+# Sampling served to Jaeger clients on <node IP>:5778 (same as dev Jaeger today: 100%).
+# Health/metrics endpoints are not worth tracing.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-agent-sampling
+  namespace: tracing
+data:
+  strategies.json: |
+    {
+      "default_strategy": {
+        "type": "probabilistic",
+        "param": 1.0,
+        "operation_strategies": [
+          {"operation": "GET /health", "type": "probabilistic", "param": 0.0},
+          {"operation": "GET /actuator/health", "type": "probabilistic", "param": 0.0},
+          {"operation": "GET /actuator/prometheus", "type": "probabilistic", "param": 0.0}
+        ]
+      }
+    }
