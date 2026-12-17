@@ -1,0 +1,24 @@
+# Exported from live helm release 'blackbox' (ns monitoring) 17-Dec-2026
+# Release was installed so that resources are named prometheus-blackbox-exporter (Prometheus scrape job targets this name).
+fullnameOverride: prometheus-blackbox-exporter
+# config taken from the live ConfigMap (it had been edited outside Helm)
+config:
+  modules:
+    http_2xx:
+      http:
+        follow_redirects: true
+        method: GET
+        preferred_ip_protocol: ip4
+        valid_http_versions:
+        - HTTP/1.1
+        - HTTP/2.0
+      prober: http
+      timeout: 5s
+    http_post_2xx:
+      http:
+        body: '{}'
+        headers:
+          Content-Type: application/json
+        method: POST
+      prober: http
+      timeout: 5s

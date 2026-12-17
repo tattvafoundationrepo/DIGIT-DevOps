@@ -1,0 +1,4 @@
+# Exported from live helm release 'cloudwatch-exporter' (ns monitoring) 17-Dec-2026
+serviceAccount:
+  create: false
+  name: cloudwatch-exporter
