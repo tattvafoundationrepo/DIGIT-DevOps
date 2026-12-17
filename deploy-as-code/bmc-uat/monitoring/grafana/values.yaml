@@ -1,0 +1,123 @@
+# UAT Grafana (ns monitoring, release grafana)
+# chart: grafana-community/grafana 15.3.0 (Grafana 13.4.0) - was grafana/grafana 7.3.0 (Grafana 10.3.1)
+# URL: https://uat.tattvafoundation.org/monitoring
+# Deploy (GitHub OAuth id/secret come from a local file, never from git):
+#   helm upgrade grafana grafana-community/grafana --version 15.3.0 -n monitoring \
+#     -f deploy-as-code/bmc-uat/monitoring/grafana/values.yaml -f <local>/grafana-uat-secrets.yaml
+# Dashboards: ConfigMaps labelled grafana_dashboard=1 in any namespace are loaded by the sidecar
+#   (e.g. deploy-as-code/tracing/dashboards), plus the URL-downloaded ones below.
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+    - disableDeletion: true
+      editable: true
+      folder: Kubernetes
+      name: grafana-dashboards-kubernetes
+      options:
+        path: /var/lib/grafana/dashboards/grafana-dashboards-kubernetes
+      orgId: 1
+      type: file
+dashboards:
+  grafana-dashboards-kubernetes:
+    BlackBox:
+      url: https://raw.githubusercontent.com/egovernments/configs/master/monitoring-dashboards/blackbox.json
+    Loki-Logs:
+      url: https://raw.githubusercontent.com/egovernments/configs/master/monitoring-dashboards/loki.json
+    Redis-dashboard:
+      url: https://raw.githubusercontent.com/egovernments/configs/master/monitoring-dashboards/Redis-dashboard.json
+    ingress-dashboard:
+      url: https://raw.githubusercontent.com/egovernments/configs/master/monitoring-dashboards/k8s-ingress-dashbaord.json
+    k8s-views-global:
+      url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/master/dashboards/k8s-views-global.json
+    k8s-views-namespaces:
+      url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/master/dashboards/k8s-views-namespaces.json
+    k8s-views-nodes:
+      url: https://raw.githubusercontent.com/egovernments/configs/master/monitoring-dashboards/k8s-views-nodes.json
+    k8s-views-pods:
+      url: https://raw.githubusercontent.com/egovernments/configs/refs/heads/master/monitoring-dashboards/Kubernetes-Views-Pods.json
+    persistent-volumes:
+      url: https://raw.githubusercontent.com/egovernments/configs/master/monitoring-dashboards/kubernetes-persistent-volumes.json
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+    - access: proxy
+      basicAuth: false
+      isDefault: true
+      name: Prometheus
+      type: prometheus
+      url: http://kube-prometheus-stack-prometheus:9090
+    - access: proxy
+      editable: false
+      name: Loki
+      type: loki
+      url: http://loki-stack:3100
+    - access: proxy
+      editable: false
+      jsonData:
+        lokiSearch:
+          datasourceUid: P8E80F9AEF21F6940
+        nodeGraph:
+          enabled: true
+        traceQuery:
+          spanEndTimeShift: 5m
+          spanStartTimeShift: -5m
+          timeShiftEnabled: true
+        tracesToLogsV2:
+          datasourceUid: P8E80F9AEF21F6940
+          spanEndTimeShift: 5m
+          spanStartTimeShift: -5m
+          tags:
+          - key: service.name
+            value: app
+      name: Tempo
+      type: tempo
+      uid: tempo
+      url: http://tempo.tracing.svc.cluster.local:3200
+grafana.ini:
+  auth.github:
+    allow_assign_grafana_admin: false
+    allow_sign_up: true
+    allowed_organizations:
+    - tattvafoundationrepo
+    api_url: https://api.github.com/user
+    auth_url: https://github.com/login/oauth/authorize
+    auto_login: false
+    enabled: true
+    role_attribute_path: contains(groups[*], '@tattvafoundationrepo/BmcDev') && 'Viewer'
+    role_attribute_strict: true
+    scopes: user:email,read:org
+    token_url: https://github.com/login/oauth/access_token
+  server:
+    root_url: https://{{- if and .Values.ingress.enabled .Values.ingress.hosts -}}{{ .Values.ingress.hosts | first }}{{ end }}{{ .Values.ingress.path }}
+    serve_from_sub_path: true
+ingress:
+  enabled: true
+  hosts:
+  - uat.tattvafoundation.org
+  ingressClassName: nginx
+  path: /monitoring
+  tls:
+  - hosts:
+    - uat.tattvafoundation.org
+    secretName: uat.tattvafoundation.org-tls-certs
+persistence:
+  enabled: true
+  size: 10Gi
+service:
+  port: 3000
+envRenderSecret:
+  GF_AUTH_GITHUB_CLIENT_ID: <SET AT DEPLOY TIME>
+  GF_AUTH_GITHUB_CLIENT_SECRET: <SET AT DEPLOY TIME>
+deploymentStrategy:
+  type: Recreate
+sidecar:
+  dashboards:
+    enabled: true
+    label: grafana_dashboard
+    labelValue: '1'
+    searchNamespace: ALL
+    provider:
+      allowUiUpdates: true
+      foldersFromFilesStructure: false
