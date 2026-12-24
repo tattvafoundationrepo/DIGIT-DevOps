@@ -1,0 +1,6 @@
+tempo:
+  retention: 72h
+# local-path PV pins the pod to one node. k8s-node1 is memory-saturated (went NotReady
+# 17 Dec); k8s-master has the most real headroom.
+nodeSelector:
+  kubernetes.io/hostname: k8s-master

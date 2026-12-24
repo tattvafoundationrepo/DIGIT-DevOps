@@ -1,0 +1,139 @@
+# OpenTelemetry Collector as a per-node agent (replaces jaeger-agent)
+# chart: open-telemetry/opentelemetry-collector 0.185.0 (collector-contrib 0.167.0)
+# namespace: tracing - release: otel-agent
+#
+# DIGIT services use the Jaeger client:
+#   JAEGER_AGENT_HOST=<node IP>  JAEGER_AGENT_PORT=6831 (UDP)
+#   JAEGER_SAMPLER_TYPE=remote   JAEGER_SAMPLER_MANAGER_HOST_PORT=<node IP>:5778
+# so this agent listens on the same host ports and serves the sampling strategy.
+mode: daemonset
+fullnameOverride: otel-agent
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+
+command:
+  name: otelcol-contrib
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+ports:
+  jaeger-compact:          # Jaeger client UDP (what DIGIT services use)
+    enabled: true
+    containerPort: 6831
+    servicePort: 6831
+    hostPort: 6831
+    protocol: UDP
+  jaeger-binary:
+    enabled: true
+    containerPort: 6832
+    servicePort: 6832
+    hostPort: 6832
+    protocol: UDP
+  jaeger-sampling:         # Jaeger client remote sampling
+    enabled: true
+    containerPort: 5778
+    servicePort: 5778
+    hostPort: 5778
+    protocol: TCP
+  jaeger-thrift:
+    enabled: true
+    containerPort: 14268
+    servicePort: 14268
+    hostPort: null
+    protocol: TCP
+  otlp:                    # newer apps (OTel SDK) can send to <node IP>:4317
+    enabled: true
+    hostPort: 4317
+  otlp-http:
+    enabled: true
+    hostPort: 4318
+  jaeger-grpc:
+    enabled: false
+  zipkin:
+    enabled: false
+  metrics:
+    enabled: true
+
+extraVolumes:
+  - name: sampling
+    configMap:
+      name: otel-agent-sampling
+extraVolumeMounts:
+  - name: sampling
+    mountPath: /etc/otel-sampling
+    readOnly: true
+
+config:
+  extensions:
+    health_check:
+      endpoint: ${env:MY_POD_IP}:13133
+    jaegerremotesampling:
+      source:
+        reload_interval: 60s
+        file: /etc/otel-sampling/strategies.json
+      http:
+        endpoint: ${env:MY_POD_IP}:5778
+      grpc:
+        endpoint: 127.0.0.1:14250
+
+  receivers:
+    jaeger:
+      protocols:
+        grpc: null
+        thrift_compact:
+          endpoint: ${env:MY_POD_IP}:6831
+        thrift_binary:
+          endpoint: ${env:MY_POD_IP}:6832
+        thrift_http:
+          endpoint: ${env:MY_POD_IP}:14268
+    otlp:
+      protocols:
+        grpc:
+          endpoint: ${env:MY_POD_IP}:4317
+        http:
+          endpoint: ${env:MY_POD_IP}:4318
+    prometheus: null
+    zipkin: null
+
+  processors:
+    resource:
+      attributes: []       # set per env
+    batch:
+      send_batch_size: 1024
+      timeout: 5s
+
+  exporters:
+    debug: null
+    otlp/tempo:
+      endpoint: tempo.tracing.svc.cluster.local:4317
+      tls:
+        insecure: true
+      sending_queue:
+        enabled: true
+        queue_size: 2000
+      retry_on_failure:
+        enabled: true
+        max_elapsed_time: 120s
+
+  service:
+    extensions:
+      - health_check
+      - jaegerremotesampling
+    pipelines:
+      logs: null
+      metrics: null
+      traces:
+        receivers: [jaeger, otlp]
+        processors: [memory_limiter, resource, batch]
+        exporters: [otlp/tempo]
+
+serviceMonitor:
+  enabled: true
+  extraLabels:
+    release: kube-prometheus-stack
