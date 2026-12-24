@@ -1,0 +1,17 @@
+{{- $m := .Values.bmc.globalMiddleware }}
+{{- if or $m.stripServerHeader $m.responseHeaders }}
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ $m.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  headers:
+    customResponseHeaders:
+      {{- range $k, $v := $m.responseHeaders }}
+      {{ $k }}: {{ $v | quote }}
+      {{- end }}
+      {{- if $m.stripServerHeader }}
+      Server: ""
+      {{- end }}
+{{- end }}
