@@ -110,10 +110,16 @@ lifecycle:
             - "sleep 10"
 
 memory_limits: "256Mi"
+# CPU request only (no CPU limit, to avoid throttling Java GC). Opt-out per
+# service/env by setting cpu_requests to "" (empty renders no cpu request).
+cpu_requests: "100m"
 resources: |
   {{- if eq .Values.appType "java-spring" -}}
   requests:
     memory: {{ .Values.memory_limits | quote }}
+    {{- if .Values.cpu_requests }}
+    cpu: {{ .Values.cpu_requests | quote }}
+    {{- end }}
   limits:
     memory: {{ .Values.memory_limits | quote }}
   {{- end -}}
