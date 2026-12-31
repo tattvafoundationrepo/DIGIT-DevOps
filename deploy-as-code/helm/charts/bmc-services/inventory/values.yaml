@@ -21,7 +21,7 @@ initContainers:
 image:
   repository: "inventory"
 replicas: "1"
-memory_limits: "768Mi"
+memory_limits: "640Mi"
 healthChecks:
   enabled: true
   livenessProbePath: "/inventory/health/liveness"

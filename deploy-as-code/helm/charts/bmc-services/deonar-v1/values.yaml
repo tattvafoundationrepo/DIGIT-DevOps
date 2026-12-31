@@ -21,7 +21,7 @@
         image:
           repository: "deonar-v1"
         replicas: "1"
-        memory_limits: "1Gi"
+        memory_limits: "1536Mi"
         healthChecks:
           enabled: true
           livenessProbePath: "/deonar-v1/health/liveness"
