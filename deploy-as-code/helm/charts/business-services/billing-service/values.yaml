@@ -21,6 +21,7 @@ initContainers:
 image:
   repository: "billing-service"
 replicas: "1"
+memory_limits: "512Mi"
 healthChecks:
   enabled: true
   livenessProbePath: "/billing-service/health"
