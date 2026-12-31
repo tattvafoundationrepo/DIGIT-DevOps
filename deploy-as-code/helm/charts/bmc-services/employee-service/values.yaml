@@ -21,7 +21,7 @@
         image:
           repository: "employee-service"
         replicas: "1"
-        memory_limits: "512Mi"
+        memory_limits: "640Mi"
         healthChecks:
           enabled: true
           livenessProbePath: "/employee-service/health/liveness"
